@@ -7,7 +7,9 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Region
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Handler
@@ -284,6 +286,13 @@ class KeyboardView @JvmOverloads constructor(
     private var hiShader: Shader? = null
     private var rimShader: Shader? = null
 
+    // backdrop ng liquid glass: base na kulay + malalambot na glow na nakikita sa likod ng translucent na keys
+    private var baseBg = 0
+    private var glowColors = intArrayOf(0, 0, 0)
+    private val glowPaints = arrayOf(Paint(), Paint(), Paint())
+    private val fadePaint = Paint()
+    private var pressedSpecialColor = 0
+
     // icons (naka-scale na sa pixels, naka-center sa 0,0)
     private val shiftIcon = Path()
     private val delIcon = Path()
@@ -346,62 +355,57 @@ class KeyboardView @JvmOverloads constructor(
             else -> true
         }
         isNight = night
-        val bgTop: Int
-        val bgBottom: Int
+        val hiColors: IntArray
+        val rimColors: IntArray
         if (night) {
-            bgTop = 0xFF454547.toInt()
-            bgBottom = 0xFF303032.toInt()
-            charColor = 0xFF78787B.toInt()
-            specialColor = 0xFF535356.toInt()
-            pressedCharColor = 0xFF98989C.toInt()
+            baseBg = 0xFF14151F.toInt()
+            glowColors = intArrayOf(0x703A6BFF, 0x5CC94BFF, 0x4837D6C8)
+            charColor = 0x34FFFFFF
+            specialColor = 0x1AFFFFFF
+            pressedCharColor = 0x62FFFFFF
+            pressedSpecialColor = 0x38FFFFFF
             labelColor = Color.WHITE
             shadowColor = 0xFF000000.toInt()
-            popupColor = 0xFF8F8F93.toInt()
-            borderColor = 0x2EFFFFFF
-            // salamin: maliwanag sa taas, dumidilim sa baba
-            hiShader = LinearGradient(
-                0f, 0f, 0f, ROW_H * d,
-                intArrayOf(0x4AFFFFFF, 0x14FFFFFF, 0x00FFFFFF, 0x2A000000),
-                floatArrayOf(0f, 0.35f, 0.62f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            // rim light: maliwanag sa taas na gilid, may kaunting kislap sa baba
-            rimShader = LinearGradient(
-                0f, 0f, 0f, ROW_H * d,
-                intArrayOf(0xA6FFFFFF.toInt(), 0x2CFFFFFF, 0x1CFFFFFF, 0x4CFFFFFF),
-                floatArrayOf(0f, 0.3f, 0.7f, 1f),
-                Shader.TileMode.CLAMP
-            )
+            popupColor = 0xF0505372.toInt()
+            hiColors = intArrayOf(0x55FFFFFF, 0x12FFFFFF, 0x00FFFFFF, 0x22FFFFFF)
+            rimColors = intArrayOf(0xCCFFFFFF.toInt(), 0x30FFFFFF, 0x24FFFFFF, 0x66FFFFFF)
         } else {
-            bgTop = 0xFFE4E9F4.toInt()
-            bgBottom = 0xFFCDD3E0.toInt()
-            charColor = 0xFFFDFDFE.toInt()
-            specialColor = 0xFFB4BAC6.toInt()
-            pressedCharColor = 0xFFB4BAC6.toInt()
+            baseBg = 0xFFC9D2E8.toInt()
+            glowColors = intArrayOf(0x883D8BFF.toInt(), 0x70FF7AC8, 0x7040E0C0)
+            charColor = 0xCCFFFFFF.toInt()
+            specialColor = 0x80FFFFFF.toInt()
+            pressedCharColor = 0xFFFFFFFF.toInt()
+            pressedSpecialColor = 0xC0FFFFFF.toInt()
             labelColor = Color.BLACK
-            shadowColor = 0xFF7F838B.toInt()
-            popupColor = Color.WHITE
-            borderColor = 0x1A000000
-            hiShader = LinearGradient(
-                0f, 0f, 0f, ROW_H * d,
-                intArrayOf(0xB0FFFFFF.toInt(), 0x30FFFFFF, 0x00FFFFFF, 0x16000000),
-                floatArrayOf(0f, 0.35f, 0.62f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            rimShader = LinearGradient(
-                0f, 0f, 0f, ROW_H * d,
-                intArrayOf(0xFFFFFFFF.toInt(), 0x66FFFFFF, 0x14000000, 0x2A000000),
-                floatArrayOf(0f, 0.3f, 0.7f, 1f),
-                Shader.TileMode.CLAMP
-            )
+            shadowColor = 0xFF4B536B.toInt()
+            popupColor = 0xF2FFFFFF.toInt()
+            hiColors = intArrayOf(0xAAFFFFFF.toInt(), 0x30FFFFFF, 0x00FFFFFF, 0x12000000)
+            rimColors = intArrayOf(0xFFFFFFFF.toInt(), 0x99FFFFFF.toInt(), 0x30FFFFFF, 0x70FFFFFF)
         }
-        navBarColor = bgBottom
-        bgPaint.shader = LinearGradient(0f, 0f, 0f, totalHeight, bgTop, bgBottom, Shader.TileMode.CLAMP)
+        borderColor = 0
+        val pos = floatArrayOf(0f, 0.35f, 0.62f, 1f)
+        hiShader = LinearGradient(0f, 0f, 0f, ROW_H * d, hiColors, pos, Shader.TileMode.CLAMP)
+        rimShader = LinearGradient(
+            0f, 0f, 0f, ROW_H * d, rimColors, floatArrayOf(0f, 0.3f, 0.7f, 1f), Shader.TileMode.CLAMP
+        )
+        navBarColor = baseBg
         hiPaint.shader = hiShader
-        borderPaint.color = borderColor
         borderPaint.shader = rimShader
         borderPaint.strokeWidth = 1.3f * d
+        buildBackdrop()
         invalidate()
+    }
+
+    private fun buildBackdrop() {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        fun clear(c: Int) = c and 0x00FFFFFF
+        glowPaints[0].shader = RadialGradient(w * 0.12f, h * 0.10f, w * 0.75f, glowColors[0], clear(glowColors[0]), Shader.TileMode.CLAMP)
+        glowPaints[1].shader = RadialGradient(w * 0.95f, h * 0.50f, w * 0.65f, glowColors[1], clear(glowColors[1]), Shader.TileMode.CLAMP)
+        glowPaints[2].shader = RadialGradient(w * 0.30f, h * 0.90f, w * 0.70f, glowColors[2], clear(glowColors[2]), Shader.TileMode.CLAMP)
+        // dumidikit ang ilalim sa navigation bar para walang guhit
+        fadePaint.shader = LinearGradient(0f, h - 34f * d, 0f, h, clear(baseBg), baseBg, Shader.TileMode.CLAMP)
     }
 
     fun loadPrefs() {
@@ -469,6 +473,7 @@ class KeyboardView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         layoutKeys(w.toFloat())
+        buildBackdrop()
     }
 
     private fun layoutKeys(w: Float) {
@@ -512,7 +517,11 @@ class KeyboardView @JvmOverloads constructor(
     // ---------------------------------------------------------------- drawing
 
     override fun onDraw(c: Canvas) {
-        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
+        c.drawColor(baseBg)
+        for (gp in glowPaints) {
+            if (gp.shader != null) c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), gp)
+        }
+        c.drawRect(0f, height - 34f * d, width.toFloat(), height.toFloat(), fadePaint)
 
         // update ng animation (frame-time based, kaya pareho ang bilis sa 60/90/120Hz)
         val now = SystemClock.uptimeMillis()
@@ -584,26 +593,30 @@ class KeyboardView @JvmOverloads constructor(
         c.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2f, textPaint)
     }
 
+    @Suppress("DEPRECATION")
     private fun drawKey(c: Canvas, k: Key) {
         val special = k.type != T_CHAR && k.type != T_SPACE
         val shiftOn = k.type == T_SHIFT && shiftState > 0
         val ease = k.anim * k.anim * (3f - 2f * k.anim)   // smoothstep
 
         val base = if (special) specialColor else charColor
-        val pressedC = if (special) charColor else pressedCharColor
+        val pressedC = if (special) pressedSpecialColor else pressedCharColor
         var fill = lerpColor(base, pressedC, ease)
-        if (shiftOn) fill = Color.WHITE
+        if (shiftOn) fill = 0xF2FFFFFF.toInt()
         val ink = if (shiftOn) Color.BLACK else labelColor
 
         val radius = KEY_RADIUS * d
-        val ins = ease * 1.2f * d
-        rect.set(k.l + ins, k.t + ins, k.r - ins, k.b - ins)
+        val grow = ease * 1.5f * d        // lumalaki nang bahagya ang key kapag pinindot, parang patak ng tubig
+        rect.set(k.l - grow, k.t - grow, k.r + grow, k.b + grow)
 
-        // anino sa ilalim
-        rect.offset(0f, 1.2f * d)
-        fillPaint.color = colorA(shadowColor, if (isNight) 0.55f else 0.55f)
+        // anino: sa labas lang ng key, para hindi dumilim ang loob ng translucent na salamin
+        c.save()
+        c.clipRect(rect, Region.Op.DIFFERENCE)
+        rect.offset(0f, 1.6f * d)
+        fillPaint.color = colorA(shadowColor, if (isNight) 0.45f else 0.30f)
         c.drawRoundRect(rect, radius, radius, fillPaint)
-        rect.offset(0f, -1.2f * d)
+        rect.offset(0f, -1.6f * d)
+        c.restore()
 
         // katawan ng key
         fillPaint.color = fill
