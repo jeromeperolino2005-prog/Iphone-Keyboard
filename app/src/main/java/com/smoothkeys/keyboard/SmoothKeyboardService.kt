@@ -73,7 +73,10 @@ class SmoothKeyboardService : InputMethodService(), KeyboardView.Listener {
     // kulayan ang navigation bar sa ilalim para walang itim na guhit
     private fun applyNavBar(v: KeyboardView) {
         val w = window?.window ?: return
-        w.navigationBarColor = v.navBarColor
+        val edge = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_EDGE, true)
+        // edge-to-edge: transparent ang nav bar at ang glass ang lumalabas sa likod nito
+        w.navigationBarColor = if (edge) Color.TRANSPARENT else v.navBarColor
+        WindowCompat.setDecorFitsSystemWindows(w, !edge)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             w.navigationBarDividerColor = Color.TRANSPARENT
         }
@@ -165,6 +168,22 @@ class SmoothKeyboardService : InputMethodService(), KeyboardView.Listener {
         } else {
             currentInputConnection?.performEditorAction(action)
         }
+    }
+
+    override fun onMoveCursor(steps: Int) {
+        val key = if (steps > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+        repeat(minOf(kotlin.math.abs(steps), 8)) { sendDownUpKeyEvents(key) }
+        lastCorrection = null
+    }
+
+    override fun onReplaceLast(text: String) {
+        val ic = currentInputConnection ?: return
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(1, 0)
+        ic.commitText(text, 1)
+        ic.endBatchEdit()
+        lastCorrection = null
+        updateShift()
     }
 
     override fun onSwitchKeyboard() {

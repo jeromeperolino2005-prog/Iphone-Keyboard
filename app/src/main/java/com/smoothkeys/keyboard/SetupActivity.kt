@@ -26,6 +26,9 @@ const val PREF_AUTOCAP = "auto_cap"
 const val PREF_AUTOCORRECT = "auto_correct"
 const val PREF_LEARNED = "learned_words"
 const val PREF_THEME = "theme"
+const val PREF_HEIGHT = "height"
+const val PREF_SOUND = "sound"
+const val PREF_EDGE = "edge_to_edge"
 
 class SetupActivity : Activity() {
 
@@ -100,8 +103,13 @@ class SetupActivity : Activity() {
             setPadding(0, px(24), 0, px(4))
         })
         val group = RadioGroup(this)
-        val options = listOf("dark" to "Dark glass (gray)", "light" to "Light", "system" to "Sundin ang phone")
-        val current = prefs.getString(PREF_THEME, "dark")
+        val options = listOf(
+            "gray" to "Black gray glass",
+            "light" to "Light glass",
+            "glow" to "Liquid color (asul at purple)",
+            "system" to "Sundin ang phone"
+        )
+        val current = prefs.getString(PREF_THEME, "gray")
         for ((value, label) in options) {
             group.addView(RadioButton(this).apply {
                 text = label
@@ -111,6 +119,40 @@ class SetupActivity : Activity() {
             })
         }
         root.addView(group)
+
+        root.addView(TextView(this).apply {
+            text = "Taas ng keyboard"
+            textSize = 18f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, px(24), 0, px(4))
+        })
+        val heightGroup = RadioGroup(this)
+        val currentHeight = prefs.getString(PREF_HEIGHT, "normal")
+        for ((value, label) in listOf("small" to "Maliit", "normal" to "Normal", "large" to "Malaki")) {
+            heightGroup.addView(RadioButton(this).apply {
+                text = label
+                id = android.view.View.generateViewId()
+                isChecked = value == currentHeight
+                setOnClickListener { prefs.edit().putString(PREF_HEIGHT, value).apply() }
+            })
+        }
+        root.addView(heightGroup)
+
+        root.addView(CheckBox(this).apply {
+            text = "Tunog kapag pumipindot"
+            isChecked = prefs.getBoolean(PREF_SOUND, false)
+            setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(PREF_SOUND, on).apply() }
+        })
+        root.addView(CheckBox(this).apply {
+            text = "Glass hanggang sa ilalim (sa likod ng navigation bar)"
+            isChecked = prefs.getBoolean(PREF_EDGE, true)
+            setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(PREF_EDGE, on).apply() }
+        })
+        root.addView(TextView(this).apply {
+            text = "Tips: pindutin nang matagal ang letra para sa ñ at accents. Pindutin nang matagal ang space bar, tapos i-slide para igalaw ang cursor."
+            textSize = 13f
+            setPadding(0, px(12), 0, 0)
+        })
 
         root.addView(TextView(this).apply {
             text = "Test dito:"

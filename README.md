@@ -15,6 +15,10 @@ iOS-style na Android keyboard. Native Kotlin, Canvas ang gumuguhit ng keys (wala
 - Auto-correct (English + Tagalog, offline): itatama ang maling spelling pagpindot ng space o bantas. Pindutin ang backspace agad para ibalik ang orihinal, at hindi na niya itatama ulit ang salitang yun. I-off sa app settings.
 - Auto-capital: naka-off by default, i-on sa app settings
 - Kulay: Dark glass (gray), Light, o sundin ang phone
+- Long-press sa letra para sa ñ at accents (é, ü, ₱ sa $, atbp.)
+- Space bar trackpad: pindutin nang matagal at i-slide para igalaw ang cursor
+- Globe (keyboard switch) nasa kanan ng space bar
+- Background: Black gray, Light, Liquid color; taas ng keyboard (maliit, normal, malaki); key sound
 - Haptic vibration (puwedeng i-off sa app)
 - Walang auto-space. Isang space lang ang nilalagay kapag pinindot mo ang space bar.
 
