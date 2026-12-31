@@ -102,17 +102,15 @@ private fun bottomRow(layerLabel: String, target: Int, showEnter: Boolean): List
         listOf(
             Key(T_LAYER, layerLabel, layerLabel, 1.2f, target),
             Key(T_EMOJI, "", "", 1.2f),
-            Key(T_SPACE, "space", "space", 4.4f),
-            Key(T_GLOBE, "", "", 1.2f),
+            Key(T_SPACE, "space", "space", 5.6f),
             Key(T_ENTER, "return", "return", 2.0f)
         )
     } else {
-        // walang return key: mas malapad ang space bar
+        // walang return at walang globe: buong lapad ang space bar
         listOf(
             Key(T_LAYER, layerLabel, layerLabel, 1.2f, target),
             Key(T_EMOJI, "", "", 1.2f),
-            Key(T_SPACE, "space", "space", 6.4f),
-            Key(T_GLOBE, "", "", 1.2f)
+            Key(T_SPACE, "space", "space", 7.6f)
         )
     }
 
