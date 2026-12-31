@@ -519,7 +519,7 @@ class KeyboardView @JvmOverloads constructor(
 
     fun cancelAll() {
         stopRepeat()
-        cancelLongPress()
+        cancelHold()
         accentKey = null
         accentPointer = -1
         accentSel = -1
@@ -1017,7 +1017,7 @@ class KeyboardView @JvmOverloads constructor(
 
     private fun onDown(id: Int, x: Float, y: Float) {
         val k = findKey(x, y) ?: return
-        if (longKey != null && longPointer != id) cancelLongPress()
+        if (longKey != null && longPointer != id) cancelHold()
         active.put(id, k)
         k.pressed++
         if (fadeKey === k) fadeKey = null
@@ -1080,7 +1080,7 @@ class KeyboardView @JvmOverloads constructor(
         active.remove(id)
         old.pressed = maxOf(0, old.pressed - 1)
 
-        if (id == longPointer) cancelLongPress()
+        if (id == longPointer) cancelHold()
         if (id == accentPointer) {
             val sel = accentSel
             val ak = accentKey
@@ -1164,7 +1164,7 @@ class KeyboardView @JvmOverloads constructor(
         autoShifted = false
     }
 
-    private fun cancelLongPress() {
+    private fun cancelHold() {
         ui.removeCallbacks(longPress)
         longKey = null
         longPointer = -1
