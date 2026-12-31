@@ -13,6 +13,8 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 
@@ -20,6 +22,10 @@ const val PREFS_NAME = "smoothkeys_prefs"
 const val PREF_HAPTICS = "haptics"
 const val PREF_PREVIEW = "preview"
 const val PREF_RETURN = "show_return"
+const val PREF_AUTOCAP = "auto_cap"
+const val PREF_AUTOCORRECT = "auto_correct"
+const val PREF_LEARNED = "learned_words"
+const val PREF_THEME = "theme"
 
 class SetupActivity : Activity() {
 
@@ -75,6 +81,36 @@ class SetupActivity : Activity() {
             isChecked = prefs.getBoolean(PREF_RETURN, false)
             setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(PREF_RETURN, on).apply() }
         })
+
+        root.addView(CheckBox(this).apply {
+            text = "Auto-correct ng maling spelling (English at Tagalog)"
+            isChecked = prefs.getBoolean(PREF_AUTOCORRECT, true)
+            setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(PREF_AUTOCORRECT, on).apply() }
+        })
+        root.addView(CheckBox(this).apply {
+            text = "Auto-capital sa simula ng sentence"
+            isChecked = prefs.getBoolean(PREF_AUTOCAP, false)
+            setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(PREF_AUTOCAP, on).apply() }
+        })
+
+        root.addView(TextView(this).apply {
+            text = "Kulay"
+            textSize = 18f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, px(24), 0, px(4))
+        })
+        val group = RadioGroup(this)
+        val options = listOf("dark" to "Dark glass (gray)", "light" to "Light", "system" to "Sundin ang phone")
+        val current = prefs.getString(PREF_THEME, "dark")
+        for ((value, label) in options) {
+            group.addView(RadioButton(this).apply {
+                text = label
+                id = android.view.View.generateViewId()
+                isChecked = value == current
+                setOnClickListener { prefs.edit().putString(PREF_THEME, value).apply() }
+            })
+        }
+        root.addView(group)
 
         root.addView(TextView(this).apply {
             text = "Test dito:"

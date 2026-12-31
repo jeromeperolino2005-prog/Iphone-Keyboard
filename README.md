@@ -12,6 +12,9 @@ iOS-style na Android keyboard. Native Kotlin, Canvas ang gumuguhit ng keys (wala
 - 123 / #+= layers, globe key para magpalit ng keyboard
 - Emoji panel (8 categories, i-swipe pakaliwa/pakanan) at globe key para magpalit ng keyboard
 - Return key: nakatago by default. I-on sa app settings kung kailangan (search, go, send, atbp.)
+- Auto-correct (English + Tagalog, offline): itatama ang maling spelling pagpindot ng space o bantas. Pindutin ang backspace agad para ibalik ang orihinal, at hindi na niya itatama ulit ang salitang yun. I-off sa app settings.
+- Auto-capital: naka-off by default, i-on sa app settings
+- Kulay: Dark glass (gray), Light, o sundin ang phone
 - Haptic vibration (puwedeng i-off sa app)
 - Walang auto-space. Isang space lang ang nilalagay kapag pinindot mo ang space bar.
 
@@ -35,5 +38,5 @@ Lahat ng sukat at kulay ay nasa `KeyboardView.kt`:
 - Layout ng keys: `buildLetters()`, `buildNumbers()`, `buildSymbols()`
 
 ## Hindi pa kasama
-- Suggestions at autocorrect
+- Suggestion bar
 - Long-press accents (é, ñ, etc.)

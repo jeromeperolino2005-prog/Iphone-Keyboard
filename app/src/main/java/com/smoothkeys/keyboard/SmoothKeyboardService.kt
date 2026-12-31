@@ -9,6 +9,7 @@ import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import androidx.core.view.WindowCompat
 
@@ -17,6 +18,18 @@ class SmoothKeyboardService : InputMethodService(), KeyboardView.Listener {
     private var kv: KeyboardView? = null
     private val uiHandler = Handler(Looper.getMainLooper())
     private val shiftRunnable = Runnable { updateShiftNow() }
+
+    private lateinit var corrector: AutoCorrector
+    private var autoCap = false
+    private var autoCorrect = true
+    private var correctionAllowed = true
+    private var lastCorrection: Pair<String, String>? = null   // (orihinal, itinama)
+    private var lastSeparator = " "
+
+    override fun onCreate() {
+        super.onCreate()
+        corrector = AutoCorrector(this)
+    }
 
     override fun onCreateInputView(): View {
         val v = KeyboardView(this)
@@ -40,6 +53,20 @@ class SmoothKeyboardService : InputMethodService(), KeyboardView.Listener {
         }
         v.setEnterLabel(enterLabelFor(info))
         applyNavBar(v)
+
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        autoCap = prefs.getBoolean(PREF_AUTOCAP, false)
+        autoCorrect = prefs.getBoolean(PREF_AUTOCORRECT, true)
+        lastCorrection = null
+        val type = info.inputType
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        correctionAllowed = (type and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
+            variation != InputType.TYPE_TEXT_VARIATION_PASSWORD &&
+            variation != InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD &&
+            variation != InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD &&
+            variation != InputType.TYPE_TEXT_VARIATION_URI &&
+            variation != InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
+            variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
         updateShift()
     }
 
@@ -72,11 +99,55 @@ class SmoothKeyboardService : InputMethodService(), KeyboardView.Listener {
     // ------------------------------------------------------------ KeyboardView.Listener
 
     override fun onText(text: String) {
-        currentInputConnection?.commitText(text, 1)
+        val ic = currentInputConnection ?: return
+        lastCorrection = null
+        val isSeparator = text.length == 1 && (text[0] == ' ' || text[0] in ".,!?;:")
+        if (autoCorrect && correctionAllowed && isSeparator && tryAutoCorrect(ic, text)) {
+            updateShift()
+            return
+        }
+        ic.commitText(text, 1)
         updateShift()
     }
 
+    /** Itatama ang salitang kakatapos lang i-type, kasabay ng paglalagay ng space/bantas. */
+    private fun tryAutoCorrect(ic: InputConnection, separator: String): Boolean {
+        val before = ic.getTextBeforeCursor(32, 0)?.toString() ?: return false
+        val end = before.length
+        var start = end
+        while (start > 0 && (before[start - 1].isLetter() || before[start - 1] == '\'')) start--
+        if (start == end) return false
+        if (before[start] == '\'' || before[end - 1] == '\'') return false
+        if (start > 0 && (before[start - 1].isDigit() || before[start - 1] in "@/.#_:-")) return false
+        val word = before.substring(start)
+        val fix = corrector.correct(word) ?: return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(word.length, 0)
+        ic.commitText(fix + separator, 1)
+        ic.endBatchEdit()
+        lastCorrection = word to fix
+        lastSeparator = separator
+        return true
+    }
+
     override fun onBackspace() {
+        // kapag binura agad pagkatapos ng auto-correct: ibalik ang orihinal at huwag na itong itama ulit
+        val lc = lastCorrection
+        val ic = currentInputConnection
+        if (lc != null && ic != null) {
+            val expected = lc.second + lastSeparator
+            if (ic.getTextBeforeCursor(expected.length, 0)?.toString() == expected) {
+                ic.beginBatchEdit()
+                ic.deleteSurroundingText(expected.length, 0)
+                ic.commitText(lc.first, 1)
+                ic.endBatchEdit()
+                corrector.learn(lc.first)
+                lastCorrection = null
+                updateShift()
+                return
+            }
+        }
+        lastCorrection = null
         sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         updateShift()
     }
@@ -114,6 +185,10 @@ class SmoothKeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun updateShiftNow() {
+        if (!autoCap) {
+            kv?.setAutoShift(false)
+            return
+        }
         val info = currentInputEditorInfo ?: return
         val ic = currentInputConnection ?: return
         val caps = if (info.inputType != InputType.TYPE_NULL) ic.getCursorCapsMode(info.inputType) else 0

@@ -337,32 +337,38 @@ class KeyboardView @JvmOverloads constructor(
     // ---------------------------------------------------------------- public API
 
     fun refreshTheme() {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+        val mode = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(PREF_THEME, "dark")
+        val night = when (mode) {
+            "light" -> false
+            "system" -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            else -> true
+        }
         isNight = night
         val bgTop: Int
         val bgBottom: Int
         if (night) {
-            bgTop = 0xFF2B2D3A.toInt()
-            bgBottom = 0xFF17171C.toInt()
-            charColor = 0xFF4C4C50.toInt()
-            specialColor = 0xFF333337.toInt()
-            pressedCharColor = 0xFF6E6E73.toInt()
+            bgTop = 0xFF454547.toInt()
+            bgBottom = 0xFF303032.toInt()
+            charColor = 0xFF78787B.toInt()
+            specialColor = 0xFF535356.toInt()
+            pressedCharColor = 0xFF98989C.toInt()
             labelColor = Color.WHITE
             shadowColor = 0xFF000000.toInt()
-            popupColor = 0xFF626267.toInt()
+            popupColor = 0xFF8F8F93.toInt()
             borderColor = 0x2EFFFFFF
             // salamin: maliwanag sa taas, dumidilim sa baba
             hiShader = LinearGradient(
                 0f, 0f, 0f, ROW_H * d,
-                intArrayOf(0x3CFFFFFF, 0x10FFFFFF, 0x00FFFFFF, 0x30000000),
+                intArrayOf(0x4AFFFFFF, 0x14FFFFFF, 0x00FFFFFF, 0x2A000000),
                 floatArrayOf(0f, 0.35f, 0.62f, 1f),
                 Shader.TileMode.CLAMP
             )
             // rim light: maliwanag sa taas na gilid, may kaunting kislap sa baba
             rimShader = LinearGradient(
                 0f, 0f, 0f, ROW_H * d,
-                intArrayOf(0x8CFFFFFF.toInt(), 0x22FFFFFF, 0x14FFFFFF, 0x44FFFFFF),
+                intArrayOf(0xA6FFFFFF.toInt(), 0x2CFFFFFF, 0x1CFFFFFF, 0x4CFFFFFF),
                 floatArrayOf(0f, 0.3f, 0.7f, 1f),
                 Shader.TileMode.CLAMP
             )
